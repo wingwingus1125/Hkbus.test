@@ -135,6 +135,65 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4">
       <section id="view-bookmarks" class="">
+      <!-- Single-line Header (Never wraps "全部更新" onto a new line) -->
+      <div class="flex items-center justify-between gap-2 mb-2 flex-nowrap">
+        <h2 class="text-base sm:text-lg font-bold tracking-tight truncate min-w-0" data-i18n="bookmarksTitle">常用站點即時看板</h2>
+
+      </div>
+
+      <!-- Bookmarks Category & Grouping Bar -->
+      <div id="bookmarks-controls" class="hidden mb-2.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 px-2.5 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="bm-op-filters">
+          <button type="button" data-bm-op="ALL" class="bm-op-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-900 text-white dark:bg-white dark:text-slate-900 shrink-0 transition" data-i18n="opAll">全部</button>
+          <button type="button" data-bm-op="KMB" class="bm-op-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shrink-0 transition flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span><span data-i18n="opKmbShort">九巴</span>
+          </button>
+          <button type="button" data-bm-op="CTB" class="bm-op-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shrink-0 transition flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span data-i18n="opCtb">城巴</span>
+          </button>
+          <button type="button" data-bm-op="GMB" class="bm-op-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shrink-0 transition flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span><span data-i18n="opGmbShort">小巴</span>
+          </button>
+          <button type="button" data-bm-op="MTR" class="bm-op-pill px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 shrink-0 transition flex items-center gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span><span data-i18n="opMtrShort">港鐵</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" id="bm-region-filters">
+          <button type="button" data-bm-region="ALL" class="bm-reg-pill px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-600 text-white shrink-0 transition" data-i18n="regionAll">全港</button>
+          <button type="button" data-bm-region="KLN" class="bm-reg-pill px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0 transition" data-i18n="regionKLN">九龍</button>
+          <button type="button" data-bm-region="HKI" class="bm-reg-pill px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0 transition" data-i18n="regionHKI">港島</button>
+          <button type="button" data-bm-region="NT" class="bm-reg-pill px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0 transition" data-i18n="regionNT">新界</button>
+
+          <span class="w-px h-4 bg-slate-200 dark:bg-slate-700 mx-0.5 shrink-0"></span>
+          <button id="btn-bm-group-mode" type="button"
+            class="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 shrink-0 transition flex items-center gap-1">
+            <i data-lucide="layers" class="w-3 h-3"></i>
+            <span id="bm-group-label">自訂次序</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Empty Bookmarks State -->
+      <div id="bookmarks-empty" class="hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-500 flex items-center justify-center mx-auto mb-2.5">
+          <i data-lucide="star" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-sm font-bold mb-1" data-i18n="noBookmarksTitle">尚未收藏任何車站</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto mb-3.5" data-i18n="noBookmarksDesc">
+          在「路線查詢」中點選任何車站旁的星號圖示，即可將上下班或日常常用的巴士、小巴站固定於此，打開頁面即睇即時班次。
+        </p>
+        <button id="btn-go-search" type="button"
+          class="px-4 py-2 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold hover:opacity-90 transition">
+          前往搜尋路線
+        </button>
+      </div>
+
+      <!-- Bookmarks Grid / Grouped Container (Compact spacing) -->
+      <div id="bookmarks-grid" class="space-y-2">
+        <!-- Populated by JS -->
+      </div>
+    </section>
     </main>
 
   <!-- Point-to-Point Route Planner Modal (點對點路線規劃) -->

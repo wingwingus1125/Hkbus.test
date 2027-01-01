@@ -135,6 +135,110 @@
   <!-- Main Content -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4">
       <section id="view-mtr" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- Left Column: MTR Line & Station Search + 10 Heavy Rail Lines -->
+      <div id="mtr-list-panel" class="lg:col-span-5 flex flex-col gap-3">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-3 shadow-sm">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-500 dark:text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="mtr-search-input" type="text" autocomplete="off"
+              placeholder="搜尋港鐵路線或車站 (例如 旺角, 金鐘, 屯馬綫)..."
+              class="w-full pl-10 pr-8 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 border border-slate-300/90 dark:border-slate-700 focus:border-sky-500 focus:bg-slate-100 dark:focus:bg-slate-800 text-sm font-medium text-slate-900 dark:text-slate-100 outline-none transition placeholder:text-slate-500 dark:placeholder:text-slate-400" />
+            <button id="btn-clear-mtr-search" type="button" aria-label="清除港鐵搜尋"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 transition">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span data-i18n="mtrHeavyRailHeader">港鐵重鐵路線（10 條）</span>
+            <span class="text-[11px] opacity-80" data-i18n="mtrTapHint">點選路線查看即時列車</span>
+          </div>
+          <div id="mtr-lines-list" class="divide-y divide-slate-100 dark:divide-slate-800/80 max-h-[68vh] lg:max-h-[calc(100vh-14.5rem)] overflow-y-auto">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: MTR Line Stations & Real-time Next Train -->
+      <div id="mtr-detail-panel" class="hidden lg:block lg:col-span-7">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden min-h-[28rem] flex flex-col">
+          <!-- Empty State -->
+          <div id="mtr-empty-state" class="flex-1 flex flex-col items-center justify-center p-10 text-center text-slate-400 dark:text-slate-500">
+            <div class="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800/80 flex items-center justify-center mb-4 text-slate-400">
+              <i data-lucide="train-front" class="w-8 h-8"></i>
+            </div>
+            <h2 class="text-base font-bold text-slate-700 dark:text-slate-200 mb-1" data-i18n="mtrSelectTitle">請選擇一條港鐵重鐵路線</h2>
+            <p class="text-xs sm:text-sm max-w-sm leading-relaxed" data-i18n="mtrSelectDesc">
+              涵蓋全港 10 條港鐵重鐵路線（荃灣綫、觀塘綫、港島綫、將軍澳綫、東涌綫、南港島綫、東鐵綫、屯馬綫、機場快綫及迪士尼綫），即時查詢雙向月台及下班車到站時間。
+            </p>
+          </div>
+
+          <!-- Active MTR Line Detail -->
+          <div id="mtr-detail-content" class="hidden flex-1 flex flex-col">
+            <div class="px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/30">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                  <button id="btn-mtr-back" type="button" aria-label="返回港鐵路線列表"
+                    class="lg:hidden p-2 rounded-xl bg-slate-200 dark:bg-slate-700 border border-slate-400 dark:border-slate-500 text-slate-950 dark:text-white hover:bg-slate-300 dark:hover:bg-slate-600 shadow-sm transition shrink-0">
+                    <i data-lucide="arrow-left" class="w-6 h-6 stroke-[2.75]"></i>
+                  </button>
+                  <span id="mtr-detail-color-bar" class="w-2 h-9 rounded-full shrink-0"></span>
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <h2 id="mtr-detail-name" style="touch-action:manipulation;" title="雙按開啟港鐵官方網頁" class="text-lg sm:text-xl font-extrabold tracking-tight leading-none cursor-pointer select-none hover:opacity-80 transition"></h2>
+                      <span id="mtr-detail-code" style="touch-action:manipulation;" title="雙按開啟港鐵官方網頁" class="px-1.5 py-0.5 rounded text-[11px] font-mono font-bold text-white cursor-pointer select-none hover:opacity-85 transition"></span>
+                    </div>
+                    <div id="mtr-detail-termini" class="mt-1 text-xs text-slate-500 dark:text-slate-400 truncate"></div>
+                  </div>
+                </div>
+
+                <!-- MTR Direction Switcher (2 stacked rows on the right) -->
+                <div id="mtr-directions" class="flex flex-col gap-1 shrink-0 max-w-[46%] sm:max-w-[48%]"></div>
+              </div>
+            </div>
+
+            <!-- MTR Route Map (Lands Department / 地政總署地圖，不顯示車輛圖示) -->
+            <div id="mtr-map-section" class="border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900">
+              <div id="mtr-map-wrap" class="relative w-full h-44 sm:h-56 transition-all duration-200">
+                <div id="mtr-map" class="w-full h-full"></div>
+                <div class="absolute top-2 right-2 z-[400] flex items-center gap-1">
+                  <button id="btn-mtr-map-fit" type="button" title="顯示全線"
+                    class="px-2 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-600 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 transition">
+                    <i data-lucide="maximize-2" class="w-3 h-3"></i>
+                    <span id="txt-mtr-map-fit">全線</span>
+                  </button>
+                  <button id="btn-mtr-map-size" type="button" title="放大或還原地圖高度"
+                    class="p-1.5 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                    <i data-lucide="chevrons-up-down" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button id="btn-mtr-map-hide" type="button" title="收合地圖"
+                    class="px-2 py-1 rounded-lg bg-white/95 dark:bg-slate-900/95 border border-slate-300 dark:border-slate-600 text-[11px] font-semibold text-slate-700 dark:text-slate-200 shadow-sm hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1 transition">
+                    <i data-lucide="eye-off" class="w-3 h-3"></i>
+                    <span id="txt-mtr-map-hide">收合</span>
+                  </button>
+                </div>
+              </div>
+              <button id="btn-mtr-map-show" type="button"
+                class="hidden w-full px-3 py-1.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-sky-700 dark:text-sky-300 bg-sky-50/70 dark:bg-sky-950/30 hover:bg-sky-100/80 dark:hover:bg-sky-900/40 transition">
+                <i data-lucide="map" class="w-3.5 h-3.5"></i>
+                <span id="txt-mtr-map-show">顯示港鐵路線地圖（地政總署）</span>
+              </button>
+            </div>
+
+            <div class="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-slate-400 bg-white dark:bg-slate-900">
+              <span data-i18n="mtrClickStationHint">點選車站展開雙向即時列車（站名連按3下開地圖）</span>
+              <span id="mtr-station-count" class="font-mono shrink-0"></span>
+            </div>
+
+            <div id="mtr-stations-list" class="divide-y divide-slate-100 dark:divide-slate-800/70 max-h-[72vh] lg:max-h-[calc(100vh-14.5rem)] overflow-y-auto">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
     </main>
 
   <!-- Point-to-Point Route Planner Modal (點對點路線規劃) -->

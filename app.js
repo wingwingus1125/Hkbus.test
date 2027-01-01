@@ -3532,12 +3532,12 @@
         // MTR search, line list, station list, back & refresh
         const mtrInput = document.getElementById('mtr-search-input');
         const mtrClear = document.getElementById('btn-clear-mtr-search');
-        mtrInput.addEventListener('input', (e) => {
+        mtrInput?.addEventListener('input', (e) => {
           state.mtrSearchQuery = e.target.value;
           mtrClear.classList.toggle('hidden', e.target.value.length === 0);
           renderMtrLinesList();
         });
-        mtrClear.addEventListener('click', () => {
+        mtrClear?.addEventListener('click', () => {
           mtrInput.value = '';
           state.mtrSearchQuery = '';
           mtrClear.classList.add('hidden');
@@ -3687,8 +3687,8 @@
           clearBtn.classList.toggle('hidden', val.length === 0);
           renderRouteList();
         };
-        searchInput.addEventListener('input', (e) => syncSearch(e.target.value));
-        clearBtn.addEventListener('click', () => {
+        searchInput?.addEventListener('input', (e) => syncSearch(e.target.value));
+        clearBtn?.addEventListener('click', () => {
           searchInput.value = '';
           syncSearch('');
           searchInput.focus();
@@ -7383,6 +7383,7 @@
       }
 
       function bindNearbyEvents() {
+        if (CURRENT_PAGE !== 'nearby') return;
         const tabNearby = document.getElementById('tab-nearby');
         if (tabNearby) tabNearby.addEventListener('click', () => switchTab('nearby'));
 
@@ -7397,22 +7398,22 @@
         const searchResBox = document.getElementById('nearby-place-search-results');
 
         if (openSearchBtn && searchPanel) {
-          openSearchBtn.addEventListener('click', () => {
+          openSearchBtn?.addEventListener('click', () => {
             const isHidden = searchPanel.classList.contains('hidden');
             searchPanel.classList.toggle('hidden', !isHidden);
             if (isHidden && searchInput) searchInput.focus();
           });
         }
         if (closeSearchBtn && searchPanel) {
-          closeSearchBtn.addEventListener('click', () => {
+          closeSearchBtn?.addEventListener('click', () => {
             searchPanel.classList.add('hidden');
           });
         }
         if (doSearchBtn) {
-          doSearchBtn.addEventListener('click', executeNearbyPlaceSearch);
+          doSearchBtn?.addEventListener('click', executeNearbyPlaceSearch);
         }
         if (searchInput) {
-          searchInput.addEventListener('keydown', (e) => {
+          searchInput?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
               executeNearbyPlaceSearch();
@@ -7420,7 +7421,7 @@
           });
         }
         if (searchResBox) {
-          searchResBox.addEventListener('click', (e) => {
+          searchResBox?.addEventListener('click', (e) => {
             const itemBtn = e.target.closest('.nb-place-result-item');
             if (!itemBtn) return;
             const idx = Number(itemBtn.getAttribute('data-place-res-idx'));
@@ -7438,7 +7439,7 @@
         const placeNameInput = document.getElementById('nearby-place-name-input');
         const coordsPreview = document.getElementById('nearby-save-coords-preview');
         if (openSaveBtn && saveForm) {
-          openSaveBtn.addEventListener('click', () => {
+          openSaveBtn?.addEventListener('click', () => {
             const isHidden = saveForm.classList.contains('hidden');
             saveForm.classList.toggle('hidden', !isHidden);
             if (isHidden) {
@@ -7453,13 +7454,13 @@
         if (confirmSaveBtn) confirmSaveBtn.addEventListener('click', saveCurrentNearbyPlace);
         const cancelSaveBtn = document.getElementById('btn-nearby-cancel-save-place');
         if (cancelSaveBtn && saveForm) {
-          cancelSaveBtn.addEventListener('click', () => {
+          cancelSaveBtn?.addEventListener('click', () => {
             saveForm.classList.add('hidden');
             if (placeNameInput) placeNameInput.value = '';
           });
         }
         if (placeNameInput) {
-          placeNameInput.addEventListener('keydown', (e) => {
+          placeNameInput?.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
               saveCurrentNearbyPlace();
@@ -7469,7 +7470,7 @@
 
         const savedPlacesList = document.getElementById('nearby-saved-places-list');
         if (savedPlacesList) {
-          savedPlacesList.addEventListener('click', (e) => {
+          savedPlacesList?.addEventListener('click', (e) => {
             const delBtn = e.target.closest('.saved-place-del');
             if (delBtn) {
               const id = delBtn.getAttribute('data-del-place-id');
@@ -7490,7 +7491,7 @@
 
         const updCenterBtn = document.getElementById('btn-nearby-update-center');
         if (updCenterBtn) {
-          updCenterBtn.addEventListener('click', () => {
+          updCenterBtn?.addEventListener('click', () => {
             if (nearbyMap) {
               const c = nearbyMap.getCenter();
               setNearbyCenter(c.lat, c.lng, false);
@@ -7501,7 +7502,7 @@
 
         const selCard = document.getElementById('nearby-selected-stop-card');
         if (selCard) {
-          selCard.addEventListener('click', (e) => {
+          selCard?.addEventListener('click', (e) => {
             if (e.target.closest('#btn-close-selected-stop')) {
               state.nearbySelectedStopId = null;
               renderNearbySelectedStopCard();
@@ -7575,7 +7576,7 @@
 
         const opPills = document.getElementById('nearby-op-pills');
         if (opPills) {
-          opPills.addEventListener('click', (e) => {
+          opPills?.addEventListener('click', (e) => {
             const pill = e.target.closest('.nearby-op-pill');
             if (!pill) return;
             const op = pill.getAttribute('data-nearby-op');
@@ -7622,7 +7623,7 @@
 
         const grpBtn = document.getElementById('btn-nearby-group-mode');
         if (grpBtn) {
-          grpBtn.addEventListener('click', () => {
+          grpBtn?.addEventListener('click', () => {
             const modes = ['distance', 'type', 'district'];
             const nextIdx = (modes.indexOf(state.nearbyViewMode) + 1) % modes.length;
             state.nearbyViewMode = modes[nextIdx];
@@ -7632,7 +7633,7 @@
 
         const distShortcutBtn = document.getElementById('btn-nearby-district-mode-shortcut');
         if (distShortcutBtn) {
-          distShortcutBtn.addEventListener('click', () => {
+          distShortcutBtn?.addEventListener('click', () => {
             if (state.nearbyViewMode === 'district') {
               state.nearbyViewMode = 'distance';
             } else {
@@ -7645,7 +7646,7 @@
 
         const distPills = document.getElementById('nearby-district-pills');
         if (distPills) {
-          distPills.addEventListener('click', (e) => {
+          distPills?.addEventListener('click', (e) => {
             const pill = e.target.closest('.nearby-dist-pill');
             if (!pill) return;
             const dc = pill.getAttribute('data-nearby-dist');
@@ -7657,7 +7658,7 @@
 
         const resContainer = document.getElementById('nearby-results-container');
         if (resContainer) {
-          resContainer.addEventListener('click', (e) => {
+          resContainer?.addEventListener('click', (e) => {
             const chip = e.target.closest('.nearby-route-chip');
             if (chip) {
               const sid = chip.getAttribute('data-nb-stop-id');
@@ -7855,13 +7856,13 @@
         const codeInput = document.getElementById('backup-code-input');
 
         if (openBtn && modal) {
-          openBtn.addEventListener('click', () => {
+          openBtn?.addEventListener('click', () => {
             updateBackupModalUi();
             modal.classList.remove('hidden');
           });
         }
         if (closeBtn && modal) {
-          closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+          closeBtn?.addEventListener('click', () => modal.classList.add('hidden'));
         }
         if (modal) {
           modal.addEventListener('click', (e) => {
@@ -7873,7 +7874,7 @@
         const urlOutInput = document.getElementById('backup-url-output');
         const urlTipEl = document.getElementById('backup-url-tip');
         if (genUrlBtn) {
-          genUrlBtn.addEventListener('click', async () => {
+          genUrlBtn?.addEventListener('click', async () => {
             const fullUrl = generatePersonalBookmarkUrl();
             if (urlOutWrap) urlOutWrap.classList.remove('hidden');
             if (urlOutInput) urlOutInput.value = fullUrl;
@@ -7900,7 +7901,7 @@
         }
 
         if (copyBtn) {
-          copyBtn.addEventListener('click', async () => {
+          copyBtn?.addEventListener('click', async () => {
             const code = encodeBackupCode(buildBackupPayload());
             if (codeInput) codeInput.value = code;
             let copied = false;
@@ -7919,7 +7920,7 @@
           });
         }
         if (dlBtn) {
-          dlBtn.addEventListener('click', () => {
+          dlBtn?.addEventListener('click', () => {
             const blob = new Blob([JSON.stringify(buildBackupPayload(), null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -7933,7 +7934,7 @@
           });
         }
         if (applyBtn && codeInput) {
-          applyBtn.addEventListener('click', () => {
+          applyBtn?.addEventListener('click', () => {
             const parsed = decodeBackupInput(codeInput.value);
             if (!parsed) {
               showToast(t('backupInvalid'));
@@ -7944,7 +7945,7 @@
           });
         }
         if (fileInput) {
-          fileInput.addEventListener('change', (e) => {
+          fileInput?.addEventListener('change', (e) => {
             const file = e.target.files?.[0];
             if (!file) return;
             const reader = new FileReader();
