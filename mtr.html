@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>香港巴士小巴港鐵實時到站｜港鐵查詢</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '"PingFang HK"', '"Noto Sans TC"', '"Microsoft JhengHei"', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            kmb: '#DC2626',
+            ctb: '#EAB308',
+            gmb: '#059669',
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+</head>
+<body data-page="mtr" class="overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col antialiased selection:bg-sky-500/20">
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 h-14 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="bus-front" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 id="app-title" class="text-sm sm:text-base font-bold tracking-tight truncate">香港巴士小巴到站</h1>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <span id="live-indicator-dot" class="w-1.5 h-1.5 rounded-full bg-emerald-500 live-dot"></span>
+            <span id="live-status-text" class="truncate">即時連線 DATA.GOV.HK</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Controls -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Point-to-Point Route Planner Button -->
+        <button id="btn-open-planner" type="button" title="點對點路線規劃"
+          class="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800/60 dark:bg-sky-950/50 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/50 active:scale-95 transition">
+          <i data-lucide="route" class="w-3.5 h-3.5"></i>
+          <span id="txt-btn-planner">規劃</span>
+        </button>
+
+        <!-- Auto Refresh (30s) + Tap to Refresh Immediately -->
+        <button id="btn-auto-refresh" type="button" title="按此立即更新（每 30 秒自動更新）"
+          class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 active:scale-95 transition">
+          <i data-lucide="refresh-cw" id="icon-auto-refresh" class="w-3.5 h-3.5"></i>
+          <span id="auto-refresh-countdown" class="font-mono w-5 text-center">30s</span>
+        </button>
+
+        <!-- Backup / Restore Storage Button -->
+        <button id="btn-open-backup" type="button" title="備份 / 還原常用站點及常用地點"
+          class="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <i data-lucide="hard-drive-download" class="w-3.5 h-3.5 text-sky-600 dark:text-sky-400"></i>
+          <span class="hidden sm:inline" data-i18n="backupBtn">備份</span>
+        </button>
+
+        <!-- Language Toggle -->
+        <button id="btn-lang" type="button"
+          class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          EN
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="btn-theme" type="button" aria-label="切換深色模式"
+          class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition">
+          <i data-lucide="moon" id="icon-theme" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Tabs -->
+    <div class="max-w-7xl mx-auto px-1 sm:px-5 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80">
+      <nav class="w-full sm:w-auto grid grid-cols-4 sm:flex sm:items-center gap-0 sm:gap-1" role="tablist">
+        <a id="tab-search" href="index.html" role="tab" aria-selected="false" class="relative px-1 sm:px-3.5 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center justify-center gap-1 sm:gap-1.5 border-b-2 border-transparent transition whitespace-nowrap min-w-0">
+          <i data-lucide="search" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+          <span data-i18n="tabSearch" class="truncate">路線查詢</span>
+        </a>
+        <a id="tab-mtr" href="mtr.html" role="tab" aria-selected="true" class="relative px-1 sm:px-3.5 py-2 sm:py-2.5 text-xs sm:text-sm font-semibold text-sky-600 dark:text-sky-400 flex items-center justify-center gap-1 sm:gap-1.5 border-b-2 border-sky-600 dark:border-sky-400 transition whitespace-nowrap min-w-0">
+          <i data-lucide="train-front" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+          <span data-i18n="tabMtr" class="truncate">港鐵查詢</span>
+        </a>
+        <a id="tab-bookmarks" href="bookmarks.html" role="tab" aria-selected="false" class="relative px-1 sm:px-3.5 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center justify-center gap-1 sm:gap-1.5 border-b-2 border-transparent transition whitespace-nowrap min-w-0">
+          <i data-lucide="star" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+          <span data-i18n="tabBookmarks" class="truncate">常用站點</span>
+          <span id="bookmark-count-badge" class="px-1 sm:px-1.5 py-0.2 rounded-full text-[10px] sm:text-[11px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 shrink-0">0</span>
+        </a>
+        <a id="tab-nearby" href="nearby.html" role="tab" aria-selected="false" class="relative px-1 sm:px-3.5 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 flex items-center justify-center gap-1 sm:gap-1.5 border-b-2 border-transparent transition whitespace-nowrap min-w-0">
+          <i data-lucide="map-pin" class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0"></i>
+          <span data-i18n="tabNearby" class="truncate">附近交通</span>
+        </a>
+      </nav>
+
+      <!-- Clock Display -->
+      <div class="hidden sm:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono">
+        <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+        <span id="hk-clock">--:--:--</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Network / Demo Status Banner (Hidden unless error or demo mode) -->
+  <div id="status-banner" class="hidden max-w-7xl w-full mx-auto px-3 sm:px-5 pt-3">
+    <div id="status-banner-inner" class="rounded-xl px-4 py-2.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2 border">
+      <div class="flex items-center gap-2 min-w-0">
+        <i data-lucide="wifi-off" class="w-4 h-4 shrink-0"></i>
+        <span id="status-banner-msg" class="truncate"></span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-retry-live" type="button" class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-semibold text-xs border border-slate-300 dark:border-slate-600 hover:bg-white transition">
+          重試連線
+        </button>
+        <button id="btn-toggle-demo" type="button" class="px-2.5 py-1 rounded-lg bg-sky-600 text-white font-semibold text-xs hover:bg-sky-700 transition">
+          示範模式
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4">
+      <section id="view-mtr" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    </main>
+
+  <!-- Point-to-Point Route Planner Modal (點對點路線規劃) -->
+  <div id="planner-modal" class="hidden fixed inset-0 z-[1010] bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-3">
+    <div class="w-full sm:max-w-2xl h-[92vh] sm:h-[88vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/60 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-sky-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="route" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 id="planner-modal-title" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">點對點路線規劃</h3>
+            <p id="planner-modal-sub" class="text-[10px] text-slate-500 dark:text-slate-400 truncate">輸入起點及終點，或直接點按地圖設定位置</p>
+          </div>
+        </div>
+        <button id="btn-close-planner" type="button" aria-label="關閉規劃"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Origin & Destination Inputs -->
+      <div class="px-3 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+        <div class="flex items-center gap-1.5">
+          <div class="flex-1 flex flex-col gap-1.5 min-w-0">
+            <!-- Origin -->
+            <div class="relative flex items-center gap-1">
+              <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">起</span>
+              <input id="planner-orig-input" type="text" autocomplete="off" placeholder="輸入起點（地名、港鐵站、車站）..."
+                class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-emerald-500" />
+              <button id="btn-planner-orig-gps" type="button" title="使用目前 GPS 位置作起點"
+                class="px-2 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-semibold flex items-center gap-1 shrink-0 transition">
+                <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">GPS</span>
+              </button>
+              <button id="btn-planner-orig-pin" type="button" title="在地圖點選起點"
+                class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-emerald-600 hover:border-emerald-400 transition shrink-0">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+              </button>
+              <div id="planner-orig-suggest" class="hidden absolute left-6 right-0 top-full mt-1 z-[1050] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-48 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800"></div>
+            </div>
+
+            <!-- Destination -->
+            <div class="relative flex items-center gap-1">
+              <span class="w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0">終</span>
+              <input id="planner-dest-input" type="text" autocomplete="off" placeholder="輸入終點（地名、港鐵站、車站）..."
+                class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-rose-500" />
+              <button id="btn-planner-dest-pin" type="button" title="在地圖點選終點"
+                class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-rose-600 hover:border-rose-400 transition shrink-0">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5"></i>
+              </button>
+              <div id="planner-dest-suggest" class="hidden absolute left-6 right-0 top-full mt-1 z-[1050] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl max-h-48 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800"></div>
+            </div>
+          </div>
+
+          <!-- Swap + Search Buttons -->
+          <div class="flex flex-col gap-1.5 shrink-0">
+            <button id="btn-planner-swap" type="button" title="對調起點與終點"
+              class="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+              <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+            </button>
+            <button id="btn-planner-search" type="button"
+              class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition">
+              搜尋
+            </button>
+          </div>
+        </div>
+
+        <!-- Saved Places Quick Chips -->
+        <div id="planner-saved-chips" class="hidden mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+      </div>
+
+      <!-- Lands Department Interactive Planner Map -->
+      <div class="relative w-full h-40 sm:h-48 border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 shrink-0">
+        <div id="planner-map" class="w-full h-full"></div>
+        <div id="planner-map-hint" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-[400] px-2.5 py-1 rounded-full bg-slate-900/85 text-white text-[11px] font-semibold shadow-md pointer-events-none"></div>
+      </div>
+
+      <!-- Filter / Sort / Max Walk Bar -->
+      <div class="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-1.5 flex-wrap text-[11px] shrink-0">
+        <div class="flex items-center gap-1">
+          <button type="button" data-plan-mode="all" class="planner-mode-btn px-2 py-0.5 rounded-md font-semibold bg-sky-600 text-white">全部</button>
+          <button type="button" data-plan-mode="direct" class="planner-mode-btn px-2 py-0.5 rounded-md font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">直達</button>
+          <button type="button" data-plan-mode="transfer" class="planner-mode-btn px-2 py-0.5 rounded-md font-semibold bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">含轉乘</button>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1">
+            <span id="txt-planner-max-walk" class="text-slate-400">步行≤</span>
+            <select id="planner-max-walk-select" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 outline-none">
+              <option value="300">300m</option>
+              <option value="500">500m</option>
+              <option value="800" selected>800m</option>
+              <option value="1200">1.2km</option>
+              <option value="2000">2km</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-1">
+            <span id="txt-planner-sort" class="text-slate-400">排序:</span>
+            <select id="planner-sort-select" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 outline-none">
+              <option value="time">最快</option>
+              <option value="fare">最平</option>
+              <option value="walk">最少步行</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results List -->
+      <div id="planner-results-list" class="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+        <div class="px-4 py-8 text-center text-xs text-slate-400">
+          請輸入起點及終點（或點按地圖標記）開始搜尋點對點路線
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stop Other Routes Modal (查看該站其他路線) -->
+  <div id="stop-routes-modal" class="hidden fixed inset-0 z-[1000] bg-slate-950/55 backdrop-blur-xs flex items-end sm:items-center justify-center sm:p-3">
+    <div class="w-full sm:max-w-lg max-h-[82vh] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-2 bg-slate-50/80 dark:bg-slate-800/50 shrink-0">
+        <div class="flex items-start gap-2 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-sky-100 dark:bg-sky-900/50 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="signpost" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <h3 id="stop-routes-modal-title" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate"></h3>
+            <div id="stop-routes-modal-sub" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <span id="stop-routes-modal-count" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200"></span>
+          <button id="btn-close-stop-routes-modal" type="button" aria-label="關閉"
+            class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="stop-routes-filter-wrap" class="hidden px-3 py-2 border-b border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="stop-routes-filter-input" type="text" autocomplete="off"
+            placeholder="篩選路線號碼或目的地..."
+            class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:ring-1 focus:ring-sky-500" />
+        </div>
+      </div>
+
+      <div id="stop-routes-modal-list" class="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800"></div>
+    </div>
+  </div>
+
+  <!-- Backup / Restore Modal (For Google Sites / Cross-Device Sync) -->
+  <div id="backup-modal" class="hidden fixed inset-0 z-[1000] bg-slate-950/50 backdrop-blur-xs flex items-center justify-center p-3">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="hard-drive-download" class="w-4 h-4 text-sky-600 dark:text-sky-400"></i>
+          <h3 class="text-sm font-bold text-slate-900 dark:text-white" data-i18n="backupTitle">備份與還原設定</h3>
+        </div>
+        <button id="btn-close-backup" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Close">✕</button>
+      </div>
+
+      <div class="p-4 space-y-3.5 text-xs">
+        <!-- Storage Health Status -->
+        <div id="backup-storage-status" class="rounded-xl p-2.5 border text-[11px] leading-relaxed"></div>
+
+        <!-- One-Click Personal Bookmark URL (iPhone Safari Friendly) -->
+        <div class="rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/70 dark:bg-indigo-950/30 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-indigo-900 dark:text-indigo-200 flex items-center gap-1.5">
+              <i data-lucide="link" class="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400"></i>
+              <span data-i18n="backupUrlHeading">iPhone Safari 專屬書籤網址</span>
+            </span>
+          </div>
+          <p class="text-[11px] text-indigo-800/90 dark:text-indigo-300/90 leading-relaxed" data-i18n="backupUrlDesc">
+            把所有常用站點及常用地點寫入網址列，存成 Safari 書籤或加入主畫面，日後每次開啟即自動載入。
+          </p>
+          <button id="btn-generate-bookmark-url" type="button"
+            class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white text-xs font-semibold shadow-sm transition">
+            <i data-lucide="bookmark-check" class="w-3.5 h-3.5"></i>
+            <span data-i18n="backupUrlBtn">一鍵產生並複製專屬書籤網址</span>
+          </button>
+          <div id="backup-url-output-wrap" class="hidden space-y-1.5">
+            <input id="backup-url-output" type="text" readonly
+              class="w-full px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700 text-slate-700 dark:text-slate-200 select-all" />
+            <p id="backup-url-tip" class="text-[11px] font-medium text-emerald-700 dark:text-emerald-400 leading-snug"></p>
+          </div>
+        </div>
+
+        <!-- Export Section -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-700 dark:text-slate-200" data-i18n="backupExportHeading">匯出常用站點及常用地點</span>
+            <span id="backup-counts-summary" class="text-[11px] text-slate-500 dark:text-slate-400"></span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-copy-backup-code" type="button"
+              class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span data-i18n="backupCopyCode">複製備份碼</span>
+            </button>
+            <button id="btn-download-backup-json" type="button"
+              class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span data-i18n="backupDownloadJson">下載 JSON 檔</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Import Section -->
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+          <span class="block font-bold text-slate-700 dark:text-slate-200" data-i18n="backupImportHeading">還原備份碼或 JSON 檔案</span>
+          <textarea id="backup-code-input" rows="3"
+            placeholder="貼上備份碼或 JSON 內容..."
+            class="w-full p-2.5 rounded-xl text-[11px] font-mono bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-apply-backup-code" type="button"
+              class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span data-i18n="backupApplyCode">套用還原</span>
+            </button>
+            <label class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold cursor-pointer transition">
+              <i data-lucide="file-json" class="w-3.5 h-3.5"></i>
+              <span data-i18n="backupUploadJson">選擇 JSON 檔</span>
+              <input id="backup-file-input" type="file" accept=".json,application/json,text/plain" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800/80 py-3 px-4 text-center text-[11px] text-slate-400 dark:text-slate-500">
+    <span data-i18n="footerNote">資料來源：香港特別行政區政府「資料一線通」開放數據（九巴/龍運、城巴、運輸署專線小巴實時到站 API）• 預計到站時間僅供參考</span>
+  </footer>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
